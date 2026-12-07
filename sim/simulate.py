@@ -10,12 +10,15 @@ class Scenario:
     """Initial condition, plant parameters and disturbance of one simulation run."""
 
     def __init__(self, name, xT0=0.5, phi0_deg=0.0, y0=0.0, theta0_deg=0.0, prm=None,
-                 wind_x=0.0, wind_t=(0.0, 1e9), T=P.T_END, ref_rate=None):
+                 wind_x=0.0, wind_t=(0.0, 1e9), T=P.T_END, ref_rate=None, wind_y=0.0):
         self.name, self.xT0, self.phi0, self.y0 = name, xT0, np.radians(phi0_deg), y0
         self.ref_rate = ref_rate          # optional rate-limited reference ramp x_ref(t), m/s
         self.theta0 = np.radians(theta0_deg)
         self.prm = P.plant_params() if prm is None else prm
+        # external force on the beam centre of mass (N), longitudinal (x) and lateral (y), acting for
+        # wind_t[0] <= t < wind_t[1]; it is sampled at the controller instants and held over the interval
         self.wind_x, self.wind_t, self.T = wind_x, wind_t, T
+        self.wind_y = wind_y
 
     def x_ref(self, t):
         if self.ref_rate is None:
@@ -26,13 +29,18 @@ class Scenario:
         return self.prm[2] * np.sin(self.phi0)
 
 
-def run_nonlinear(ctrl, sc, Ts=P.TS, h=P.H_INT):
+def run_nonlinear(ctrl, sc, Ts=P.TS, h=P.H_INT, track_acc=False):
+    """Closed loop on the nonlinear plant. With track_acc=True the plant is advanced by
+    plant.step_zoh_acc (same state arithmetic) and the largest trolley and beam accelerations in
+    each sampling interval are logged as 'aT' and 'aB' (m/s^2)."""
     prm = sc.prm
     s = plant.initial_state(prm, xT=sc.xT0, x_com=sc.x_com0(), y_com=sc.y0, theta=sc.theta0)
     ctrl.reset()
     n = int(round(sc.T / Ts))
-    log = {k: np.zeros(n + 1) for k in
-           ('t', 'xT', 'vT', 'xc', 'vc', 'yc', 'theta', 'phi', 'u', 'u_un', 'Fact', 'Trope')}
+    keys = ('t', 'xT', 'vT', 'xc', 'vc', 'yc', 'theta', 'phi', 'u', 'u_un', 'Fact', 'Trope', 'Fw')
+    if track_acc:
+        keys = keys + ('aT', 'aB')
+    log = {k: np.zeros(n + 1) for k in keys}
     work = 0.0
     log['Trope'][0] = 0.5 * prm[1] * prm[4]
     for k in range(n + 1):
@@ -47,8 +55,15 @@ def run_nonlinear(ctrl, sc, Ts=P.TS, h=P.H_INT):
             break
         u, u_un = ctrl(z, sc.x_ref(t))
         log['u'][k], log['u_un'][k] = u, u_un
-        Fwx = sc.wind_x if sc.wind_t[0] <= t < sc.wind_t[1] else 0.0
-        s, tmax, dw = plant.step_zoh(s, 1000.0 * u, Fwx, 0.0, prm, Ts, h)
+        on = sc.wind_t[0] <= t < sc.wind_t[1]
+        Fwx = sc.wind_x if on else 0.0
+        Fwy = sc.wind_y if on else 0.0
+        log['Fw'][k] = Fwx
+        if track_acc:
+            s, tmax, dw, aT, aB = plant.step_zoh_acc(s, 1000.0 * u, Fwx, Fwy, prm, Ts, h)
+            log['aT'][k], log['aB'][k] = aT, aB
+        else:
+            s, tmax, dw = plant.step_zoh(s, 1000.0 * u, Fwx, Fwy, prm, Ts, h)
         work += dw
         log['Trope'][k + 1] = tmax
         if not np.all(np.isfinite(s)) or abs(s[0] - sc.xT0) > 1e3:

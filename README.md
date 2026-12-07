@@ -189,6 +189,9 @@ is given as x_T(0).
 | R5 | no friction, no damping |
 | R6 | travel resistance 16 N/kN |
 | R7 | actuator lag τ = 0.1 s |
+| D1 / D2 / D5 | longitudinal force pulse on the beam centre of mass from t = 2 s: 1 kN for 1 s / 5 kN for 0.1 s / 2 kN for 1 s; x_T(0) = 0 |
+| D3 / D6 | longitudinal step force on the beam from t = 2 s: 1 kN / 2 kN; x_T(0) = 0 |
+| D4 | lateral force pulse on the beam, 1 kN for 1 s from t = 2 s; x_T(0) = 0 |
 | MC | 200 random plants and initial conditions (seed 2026), uniform in: m2 ∈ [3000, 5000] kg, l ∈ [4, 8] m, μ ∈ [0, 0.016], ζ ∈ [0, 0.02], τ ∈ [0, 0.1] s, x_T(0) ∈ [0.25, 2] m, φ(0) ∈ [−3°, 3°] |
 
 ## Metrics
@@ -241,6 +244,9 @@ verification experiments for the numerical tools (V1–V3). All of them are run 
 | E21 | MPC vs saturated augmented LQR in all nominal, robustness and Monte Carlo cases | MPC, SatLQR-MPCw | 2 × 212 | `run_equivalence_all.py` | `equivalence_all.json` |
 | E22 | sensitivity of S1 to the friction smoothing velocity v_s | PD, PID (optimal), LQR, MPC | 12 | `check_friction_regularization.py` | `friction_vs.json` |
 | E23 | sensitivity of S1 to the saturation threshold of the conditional integration | PID (optimal) | 3 | `check_saturation_threshold.py` | `saturation_threshold.json` |
+| E24 | peak trolley and beam accelerations (S1, S2, R7) | all 8 | 24 | `run_acceleration.py` | `acceleration.json` |
+| E25 | disturbance forces acting on the beam (D1-D6) and pulse-duration sweep | all 8 | 48 + 112 | `run_disturbance.py` | `metrics_disturbance.json`, `disturbance_sweep.json`, Fig. 8 |
+| E26 | terminal-set check: summary and 300 s repetition of the Monte Carlo limit cycles | MPC, MPC-SC | 5 | `run_terminal_lc.py` | `terminal_limit_cycles.json` |
 | V1 | plant verification | — | — | `check_plant.py` | `plant_verification.txt` |
 | V2 | QP solver verification | — | 80 random + 4500 MPC-SC QPs | `check_qp.py` | `qp_verification.txt` |
 | V3 | integration accuracy | PID (optimal), LQR, MPC, PID (hard) | 4 × 3 | `check_integration.py` | `integration_check.txt` |
@@ -502,6 +508,37 @@ value at which the first command reaches the threshold. Above it, the 5 % settli
 unchanged (3.76 s), whereas the 2 % settling time, the overshoot and the ITAE change from 11.00 s,
 2.33 % and 3.04 m·s² to 11.12 s, 2.37 % and 3.10 m·s².
 
+### E24. Peak accelerations (`run_acceleration.py`)
+
+S1, S2 and R7 are repeated for all controllers with `plant.step_zoh_acc`, which advances the state with the
+same arithmetic as `plant.step_zoh` and evaluates the trolley acceleration d²x_T/dt² and the longitudinal
+acceleration of the beam centre of mass from the equations of motion at the start of every 0.5 ms sub-step and
+at the end of every sampling interval (the jumps at the ZOH switching instants are captured). The trajectories
+are compared with the stored runs (identical to the last bit). In S1 the peak trolley acceleration is 20.0 m/s²
+(= F_max/m1) for PD, PID (optimal), LQR and MPC, 20.3 m/s² for PID (hard), 18.3 m/s² for MPC-SC, and 5.0 and
+10.0 m/s² for PID (soft) and PID (medium); the beam centre of mass accelerates by at most 0.50 m/s². With the
+0.1 s drive lag (R7) the peaks of PD and PID (optimal) drop to 7.6-7.8 m/s².
+
+### E25. Disturbances acting on the beam (`run_disturbance.py`)
+
+The trolley starts at rest at the target and a force acts on the beam centre of mass from t = 2 s (`Scenario`
+arguments `wind_x`, `wind_y`, `wind_t`; the force is sampled at the controller instants). Cases D1-D6 (see
+Scenarios) are run for all controllers, and 1 kN pulses of 0.1-6 s duration for the sweep. The recovery time
+is measured from the onset until x_T stays within ±25 mm and |φ| within 0.1° until 30 s. Main results: the
+lateral pulse D4 gives identical responses for all controllers and no longitudinal motion; for the 1 kN, 1 s
+pulse D1, LQR, MPC and PD keep the swing at 0.79°, 1.18° and 1.51°, whereas PID (soft/medium/optimal) reach
+2.70-2.97° because the beam force drives the uncontrollable mode of the swing integrator until its anti-windup
+bound is reached; under the 2 kN step D6, whose static deflection (2.92°) exceeds the 2° limit, MPC-SC lets the
+beam force carry the trolley 11.1 m away from the target within 30 s.
+
+### E26. Terminal-set check (`run_terminal_lc.py`)
+
+Summarises the stored fractions of sampling instants at which the predicted terminal state lies in O_inf
+(R1-R7, Monte Carlo) and repeats the Monte Carlo samples with a limit cycle (MC020, MC121, MC145) over 300 s
+with the check enabled. For the input-constrained MPC the check held at every instant of every run, including
+the 300 s limit cycles: it certifies the nominal prediction only and cannot detect the instability caused by
+the unmodelled drive lag.
+
 ### V1–V3. Verification of the numerical tools
 
 * **V1, plant (`check_plant.py`).**
@@ -569,10 +606,14 @@ python scripts/check_lq_specs.py       # LQR/MPC with the PID tuning index      
 python scripts/run_equivalence_all.py  # MPC vs saturated LQR, all cases           -> results/equivalence_all.json
 python scripts/check_friction_regularization.py  # S1 vs friction smoothing        -> results/friction_vs.json
 python scripts/check_saturation_threshold.py     # S1 across the saturation threshold -> results/saturation_threshold.json
+python scripts/run_acceleration.py     # peak trolley/beam accelerations, S1, S2, R7 -> results/acceleration.json
+python scripts/run_disturbance.py      # forces acting on the beam, D1-D6 + sweep  -> results/metrics_disturbance.json, results/disturbance_sweep.json
+python scripts/run_terminal_lc.py      # terminal-set check, limit cycles to 300 s -> results/terminal_limit_cycles.json
 
 # 5. figures
+python scripts/make_fig1.py            # Fig. 1: computational scheme (oblique view, X-Z plane, plan view)
 python scripts/make_fig2.py            # Fig. 2: block diagram of the evaluation protocol
-python scripts/make_figures.py         # Figs. 3-7 from results/runs and results/metrics_*.json
+python scripts/make_figures.py         # Figs. 3-8 from results/runs and results/metrics_*.json
 
 # 6. summary of the numbers (gains, eigenvalues, statistics) printed to the console
 python scripts/collect_results.py
@@ -607,7 +648,7 @@ The first call of each process includes the Numba JIT compilation of the plant.
 | `results/metrics_ablation.json` | PID (optimal) with scaled integral gains (S1, S5) | `run_experiments.py ablation` |
 | `results/metrics_ramp.json` | S2r (reference ramp) | `run_experiments.py ramp` |
 | `results/metrics_montecarlo.json` | 200 samples × 8 controllers, sampled parameters in `_sample` | `run_experiments.py montecarlo` |
-| `results/runs/<group>/<scenario>/<controller>.npz` | time series: `t`, `xT`, `vT`, `xc`, `vc`, `yc`, `theta`, `phi`, `u` (applied, kN), `u_un` (unsaturated), `Fact` (lagged drive force), `Trope` | `run_experiments.py` |
+| `results/runs/<group>/<scenario>/<controller>.npz` | time series: `t`, `xT`, `vT`, `xc`, `vc`, `yc`, `theta`, `phi`, `u` (applied, kN), `u_un` (unsaturated), `Fact` (lagged drive force), `Trope`, `Fw` (external longitudinal force on the beam, N; runs of the current version) | `run_experiments.py`, `run_disturbance.py` |
 | `results/plant_verification.txt` | eigenvalues vs analytical frequencies, energy/constraint drift, static tensions | `check_plant.py` |
 | `results/qp_verification.txt` | QP solver cross-check | `check_qp.py` |
 | `results/integration_check.txt` | RK4 vs DOP853 | `check_integration.py` |
@@ -626,13 +667,18 @@ The first call of each process includes the Numba JIT compilation of the plant.
 | `results/equivalence_all.json` | MPC vs saturated LQR in all cases | `run_equivalence_all.py` |
 | `results/friction_vs.json` | S1 metrics for three friction smoothing velocities | `check_friction_regularization.py` |
 | `results/saturation_threshold.json` | S1 metrics of PID (optimal) below and above the saturation threshold | `check_saturation_threshold.py` |
-| `figures/Fig1_scheme.png` | scheme of the system | drawing (not generated by the code) |
+| `results/acceleration.json` | peak trolley and beam accelerations, S1, S2, R7 | `run_acceleration.py` |
+| `results/metrics_disturbance.json` | D1-D6, all controllers | `run_disturbance.py` |
+| `results/disturbance_sweep.json` | 1 kN pulses of 0.1-6 s, all controllers | `run_disturbance.py` |
+| `results/terminal_limit_cycles.json` | terminal-set statistics and 300 s repetition of the limit cycles | `run_terminal_lc.py` |
+| `figures/Fig1_scheme.png` | scheme of the system: oblique view, longitudinal plane X-Z (φ, α), plan view X-Y (x_CoM, y_CoM, θ) | `make_fig1.py` |
 | `figures/Fig2_block_diagram.png` | evaluation protocol | `make_fig2.py` |
 | `figures/Fig3_classical_S1.png` | PD/PID/LQR responses, S1 | `make_figures.py` |
 | `figures/Fig4_MPC_PID_S1.png` | MPC, MPC-SC and PID (optimal), S1 | `make_figures.py` |
 | `figures/Fig5_controllability_poles.png` | controllability of the design model, open-loop and LQR closed-loop poles | `make_figures.py` |
 | `figures/Fig6_large_move_S2.png` | large repositioning, S2 | `make_figures.py` |
 | `figures/Fig7_monte_carlo.png` | Monte Carlo distributions of the metrics (box plots) | `make_figures.py` |
+| `figures/Fig8_disturbance.png` | responses to a 1 kN pulse on the beam; peak swing and trolley excursion vs pulse duration | `make_figures.py` |
 
 ## Verification of the numerical tools
 

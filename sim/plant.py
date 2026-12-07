@@ -139,6 +139,38 @@ def step_zoh(s, Fcmd, Fwx, Fwy, prm, T, h):
 
 
 @njit(cache=True)
+def step_zoh_acc(s, Fcmd, Fwx, Fwy, prm, T, h):
+    """Same integration as step_zoh (identical arithmetic for the state), additionally returning the
+    largest absolute trolley acceleration |d2x_T/dt2| and the largest absolute longitudinal acceleration
+    of the beam centre of mass |d2X/dt2| over the interval (m/s^2). Both are evaluated from the
+    equations of motion at the start of every RK4 sub-step and at the end of the interval (before the
+    next ZOH switch), so the jumps of the acceleration at the switching instants are captured."""
+    n = int(np.round(T / h))
+    tmax = 0.0
+    work = 0.0
+    aT = 0.0
+    aB = 0.0
+    tau = prm[11]
+    p_old = abs((s[12] if tau > 0.0 else Fcmd) * s[6])
+    for _ in range(n):
+        k1, t1, t2 = rhs(s, Fcmd, Fwx, Fwy, prm)
+        tmax = max(tmax, t1, t2)
+        aT = max(aT, abs(k1[6]))
+        aB = max(aB, abs(k1[7]))
+        k2, _a, _b = rhs(s + 0.5 * h * k1, Fcmd, Fwx, Fwy, prm)
+        k3, _a, _b = rhs(s + 0.5 * h * k2, Fcmd, Fwx, Fwy, prm)
+        k4, _a, _b = rhs(s + h * k3, Fcmd, Fwx, Fwy, prm)
+        s = s + (h / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        p_new = abs((s[12] if tau > 0.0 else Fcmd) * s[6])
+        work += 0.5 * h * (p_old + p_new)
+        p_old = p_new
+    ke, _a, _b = rhs(s, Fcmd, Fwx, Fwy, prm)
+    aT = max(aT, abs(ke[6]))
+    aB = max(aB, abs(ke[7]))
+    return s, tmax, work, aT, aB
+
+
+@njit(cache=True)
 def constraint_residual(s, prm):
     l = prm[2]
     _c, _s, _c2, _s2, dA, dB, _JA, _JB = _kinematics(s, prm)
