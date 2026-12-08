@@ -49,7 +49,7 @@ bifilar-crane-control/
 │   └── metrics.py           # performance metrics (identical for all controllers)
 ├── scripts/                 # entry points: verification, tuning, experiments, figures
 ├── results/                 # all numerical results (JSON / TXT) and time series (runs/*.npz)
-├── figures/                 # Figs. 1-7 (PNG, 300 dpi)
+├── figures/                 # Figs. 1-8 (PNG, 300-400 dpi)
 ├── requirements.txt
 └── README.md
 ```
@@ -215,7 +215,7 @@ Defined in `sim/metrics.py` and computed in the same way for every controller.
 
 ## Numerical experiments
 
-The study consists of a tuning stage (E1), twenty-one further experiments (E2–E22) and three
+The study consists of a tuning stage (E1), twenty-five further experiments (E2–E26) and three
 verification experiments for the numerical tools (V1–V3). All of them are run by the scripts in
 `scripts/`; no other code is needed.
 
@@ -253,7 +253,7 @@ verification experiments for the numerical tools (V1–V3). All of them are run 
 
 ### Common evaluation protocol
 
-Every closed-loop run (E2–E18, E21–E23, V3) follows the same procedure (`sim/simulate.py: run_nonlinear`):
+Every closed-loop run (E2–E18, E21–E26, V3) follows the same procedure (`sim/simulate.py: run_nonlinear`):
 
 1. **Initial state.** The plant starts at rest in a consistent configuration. The trolley is at
    x_T(0). The beam CoM is placed according to the scenario: initial swing φ(0), lateral offset
@@ -263,13 +263,14 @@ Every closed-loop run (E2–E18, E21–E23, V3) follows the same procedure (`sim
    point-to-point move). In S2r the controllers instead track the ramp
    x_ref(t) = sign(x_T(0))·max(|x_T(0)| − 0.5 t, 0).
 3. **Measurement and control.** Every T_s = 0.02 s the controller receives
-   [x_T, ẋ_T, x_CoM − x_T, ẋ_CoM − ẋ_T] (`plant.measured`). This is the full longitudinal state,
+   [x_T, ẋ_T, x_CoM, ẋ_CoM] with x_CoM = X_C − x_T (`plant.measured`). This is the full longitudinal state,
    without noise or delay. The controller returns the drive force, which is limited to ±10 kN
    and held constant until the next sample (ZOH).
 4. **Plant.** Between samples the nonlinear plant is integrated by RK4 with h = 0.5 ms. The
-   following act inside the plant: travel resistance, damping, the horizontal force on the beam
-   (S5) and, where specified, the drive lag τ (R7, Monte Carlo).
-5. **Evaluation.** Each run lasts 30 s. The metrics are computed from the logged signals by
+   following act inside the plant: travel resistance, damping, the force on the beam centre of mass
+   (S5, D1-D6; sampled at the controller instants and held over the interval, so pulse durations
+   that are not multiples of 20 ms act for the next multiple, e.g. 0.75 s -> 0.76 s) and, where specified, the drive lag τ (R7, Monte Carlo).
+5. **Evaluation.** Each run lasts 30 s (300 s in the continuations of E15 and E26). The metrics are computed from the logged signals by
    `sim/metrics.py`, identically for all controllers. Time series are stored in
    `results/runs/<group>/<scenario>/<controller>.npz` (except in E4).
 6. **No retuning.** All controllers are designed once, for the nominal parameters. In R1-R7 and

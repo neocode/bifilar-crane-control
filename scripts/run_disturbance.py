@@ -10,6 +10,8 @@ nominal controllers, and last 30 s; the external force acts on the beam centre o
   D5  longitudinal rectangular pulse 2 kN, 1 s (swing limit of MPC-SC becomes active),
   D6  longitudinal step 2 kN (static deflection 2.92 deg exceeds the 2 deg limit of MPC-SC).
 Sweep: longitudinal 1 kN pulses of duration 0.1-6 s (peak swing, peak trolley excursion, recovery).
+The force is sampled at the controller instants and held over the 20 ms interval, so durations that are not
+multiples of 20 ms act for the next multiple (0.75 s -> 0.76 s, 1.25 s -> 1.26 s).
 
 Recovery time t_rec: time from the onset t0 until x_T stays within the 25 mm band and |phi| within 0.1 deg
 until 30 s (not defined for the step D3, whose static deflection exceeds the swing band).
