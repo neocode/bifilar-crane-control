@@ -282,13 +282,13 @@ def panel_c(ax):
     # theta: between the line through C1 parallel to x and the beam axis, beyond the beam end
     R = 3.05
     line(ax, [c1 + (a + 0.35) * e, c1 + (R + 0.35) * e], ls=CENTER)
-    line(ax, [c1, c1 + (R + 0.6, 0.0)], ls=DOT)
+    line(ax, [c1, c1 + (R + 0.6, 0.0)], ls=DOT, z=5.6)    # drawn over the beam: theta and y_CoM refer to C1
     ax.add_patch(Arc(c1, 2 * R, 2 * R, angle=0, theta1=0, theta2=np.degrees(th), lw=1.0, zorder=3))
     text(ax, c1 + (R + 0.32, 0.43), r'$\theta$')
     # x_CoM (parallel to x) below, y_CoM (parallel to y) on the right
     yd = -1.2
     line(ax, [(0.0, -0.32), (0.0, yd - 0.12)])
-    line(ax, [c1 - (0, w / np.cos(th) + 0.06), (c1[0], yd - 0.12)], ls=DOT)
+    line(ax, [c1, (c1[0], yd - 0.12)], ls=DOT, z=5.6)      # from C1, over the beam
     dimension(ax, (0.0, yd), (c1[0], yd), r'$x_\mathrm{CoM}$', side=(0.0, -0.34))
     xd = c1[0] + R + 0.95
     line(ax, [(c1[0] + R + 0.62, yc), (xd + 0.12, yc)], ls=DOT)
