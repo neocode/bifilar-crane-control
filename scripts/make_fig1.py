@@ -183,13 +183,11 @@ def panel_b(ax):
     s, c = np.sin(phi), np.cos(phi)
     # rail (hatched below) with the wheels rolling on it; the trolley frame hangs below the rail
     yr, rw = 0.62, 0.22
-    for xw in (-a + 0.25, a - 0.25):
-        line(ax, [(xw, yr + rw), (xw, 2 * h)], lw=LWT, z=2)          # wheel hanger behind the rail
     ax.add_patch(Rectangle((-a - 1.0, yr - 0.07), 2 * a + 2.3, 0.07, fc='0.25', ec='k', lw=LWT, zorder=4))
     body(ax, [(-a - 0.35, 0.0), (a + 0.35, 0.0), (a + 0.35, 2 * h), (-a - 0.35, 2 * h)])
     for xw in (-a + 0.25, a - 0.25):
         ax.add_patch(Circle((xw, yr + rw), rw, fc='white', ec='k', lw=LWT, zorder=5))
-        ax.add_patch(Circle((xw, yr + rw), 0.04, fc='k', ec='k', zorder=6))
+        line(ax, [(xw, yr + rw), (xw, 2 * h)], lw=1.3, z=6)            # hanger from the wheel axle to the frame
     E, D, K = np.array([-a, 0.0]), np.array([a, 0.0]), np.array([0.0, 0.0])
     text(ax, (-a - 0.62, h), '$E$')
     text(ax, (a - 0.42, -0.36), '$D$')
