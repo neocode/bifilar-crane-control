@@ -17,7 +17,7 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.patches import Polygon, Circle, Arc, FancyArrowPatch
+from matplotlib.patches import Polygon, Circle, Arc, FancyArrowPatch, Rectangle
 from matplotlib.transforms import Bbox
 
 FIG = os.path.join(os.path.dirname(__file__), '..', 'figures')
@@ -181,14 +181,15 @@ def panel_b(ax):
     a, l, h = 2.2, 6.0, 0.17
     phi = np.radians(20.0)
     s, c = np.sin(phi), np.cos(phi)
-    # rail (hatched band) and trolley with wheels running on it
-    yr = 0.78
-    line(ax, [(-a - 1.0, yr), (a + 1.3, yr)], lw=LW)
-    for x in np.arange(-a - 0.95, a + 1.25, 0.24):
-        line(ax, [(x, yr), (x + 0.15, yr + 0.2)], lw=0.6)
+    # rail (hatched below) with the wheels rolling on it; the trolley frame hangs below the rail
+    yr, rw = 0.62, 0.22
+    for xw in (-a + 0.25, a - 0.25):
+        line(ax, [(xw, yr + rw), (xw, 2 * h)], lw=LWT, z=2)          # wheel hanger behind the rail
+    ax.add_patch(Rectangle((-a - 1.0, yr - 0.07), 2 * a + 2.3, 0.07, fc='0.25', ec='k', lw=LWT, zorder=4))
     body(ax, [(-a - 0.35, 0.0), (a + 0.35, 0.0), (a + 0.35, 2 * h), (-a - 0.35, 2 * h)])
     for xw in (-a + 0.25, a - 0.25):
-        ax.add_patch(Circle((xw, yr - 0.22), 0.22, fc='white', ec='k', lw=LWT, zorder=5))
+        ax.add_patch(Circle((xw, yr + rw), rw, fc='white', ec='k', lw=LWT, zorder=5))
+        ax.add_patch(Circle((xw, yr + rw), 0.04, fc='k', ec='k', zorder=6))
     E, D, K = np.array([-a, 0.0]), np.array([a, 0.0]), np.array([0.0, 0.0])
     text(ax, (-a - 0.62, h), '$E$')
     text(ax, (a - 0.42, -0.36), '$D$')
@@ -213,7 +214,7 @@ def panel_b(ax):
     ax.add_patch(Circle(C1, 0.065, fc='k', ec='k', zorder=8))
     text(ax, (A1[0] - 0.75, zt - h), '$A$')
     text(ax, (B1[0] + 0.42, zt + 0.45), '$B$')
-    text(ax, (C1[0] - 0.62, C1[1] + 0.55), '$C_1$')
+    text(ax, (C1[0] - 0.78, C1[1] + 0.55), '$C_1$')
     # line K-C1 (same inclination phi in planar motion) and the angles
     line(ax, [K, (C1[0], zt)], ls=CENTER)
     for ctr, rr, lab in ((E, 1.9, (E[0] + 0.33, -2.25)), (K, 2.9, (0.47, -3.25))):
@@ -295,7 +296,7 @@ def panel_c(ax):
     line(ax, [(c1[0] + R + 0.62, yc), (xd + 0.12, yc)], ls=DOT)
     dimension(ax, (xd, 0.0), (xd, yc), r'$y_\mathrm{CoM}$', side=(0.5, 0.0))
     # fixed axes
-    o = np.array([-a - 0.9, 1.7])
+    o = np.array([-a - 0.9, 1.45])
     arrow(ax, o, o + (0.75, 0), ms=8)
     arrow(ax, o, o + (0, 0.75), ms=8)
     text(ax, o + (0.95, 0.0), '$X$', fs=FSS)

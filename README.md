@@ -530,7 +530,11 @@ lateral pulse D4 gives identical responses for all controllers and no longitudin
 pulse D1, LQR, MPC and PD keep the swing at 0.79°, 1.18° and 1.51°, whereas PID (soft/medium/optimal) reach
 2.70-2.97° because the beam force drives the uncontrollable mode of the swing integrator until its anti-windup
 bound is reached; under the 2 kN step D6, whose static deflection (2.92°) exceeds the 2° limit, MPC-SC lets the
-beam force carry the trolley 11.1 m away from the target within 30 s.
+beam force carry the trolley 11.1 m away from the target within 30 s. The supplementary values quoted in
+Sect. 3.4.5 (first motion of the trolley in D1, which is against the force for all controllers, 3-21 mm for LQR,
+MPC and PD and 118-228 mm for the PID sets; time until the swing integrator reaches its anti-windup bound, about
+1 s and 0.8 s for PID (hard); peak swing with K_iα = 0, 1.88° for PID (optimal); time of the peak excursion of
+PID (soft) for the 0.1 s pulse, 241 mm at 9.06 s) are computed by `run_disturbance_extra.py`.
 
 ### E26. Terminal-set check (`run_terminal_lc.py`)
 
@@ -609,6 +613,7 @@ python scripts/check_friction_regularization.py  # S1 vs friction smoothing     
 python scripts/check_saturation_threshold.py     # S1 across the saturation threshold -> results/saturation_threshold.json
 python scripts/run_acceleration.py     # peak trolley/beam accelerations, S1, S2, R7 -> results/acceleration.json
 python scripts/run_disturbance.py      # forces acting on the beam, D1-D6 + sweep  -> results/metrics_disturbance.json, results/disturbance_sweep.json
+python scripts/run_disturbance_extra.py  # supplementary values of Sect. 3.4.5      -> results/disturbance_extra.json
 python scripts/run_terminal_lc.py      # terminal-set check, limit cycles to 300 s -> results/terminal_limit_cycles.json
 
 # 5. figures
@@ -671,6 +676,7 @@ The first call of each process includes the Numba JIT compilation of the plant.
 | `results/acceleration.json` | peak trolley and beam accelerations, S1, S2, R7 | `run_acceleration.py` |
 | `results/metrics_disturbance.json` | D1-D6, all controllers | `run_disturbance.py` |
 | `results/disturbance_sweep.json` | 1 kN pulses of 0.1-6 s, all controllers | `run_disturbance.py` |
+| `results/disturbance_extra.json` | first trolley motion in D1, swing-integrator bound times, peak swing with K_iα = 0, PID (soft) 0.1 s pulse | `run_disturbance_extra.py` |
 | `results/terminal_limit_cycles.json` | terminal-set statistics and 300 s repetition of the limit cycles | `run_terminal_lc.py` |
 | `figures/Fig1_scheme.png` | scheme of the system: oblique view, longitudinal plane X-Z (φ, α), plan view X-Y (x_CoM, y_CoM, θ) | `make_fig1.py` |
 | `figures/Fig2_block_diagram.png` | evaluation protocol | `make_fig2.py` |
