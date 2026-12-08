@@ -160,7 +160,7 @@ def panel_a(ax):
     arrow(ax, C, Px, lw=1.7, ms=10, z=8)
     arrow(ax, Px, C1, lw=1.7, ms=10, z=8)
     text(ax, P(xT + 0.5 * xc, 0, zb - h) + (0.42, -0.4), r'$x_\mathrm{CoM}$', fs=FSS)
-    text(ax, 0.5 * (Px + C1) + (0.85, 0.0), r'$y_\mathrm{CoM}$', fs=FSS)
+    text(ax, 0.5 * (Px + C1) + (1.0, -0.1), r'$y_\mathrm{CoM}$', fs=FSS)
     # 2a
     z2 = zb - 1.55
     line(ax, [P(xT - a, 0, zb - h - 0.75), P(xT - a, 0, z2 - 0.12)])
@@ -199,7 +199,7 @@ def panel_b(ax):
     # rest position: vertical ropes (dashed, grey) and centre C
     zr = -l
     for pt in (E, D):
-        line(ax, [pt, (pt[0], zr + 0.15)], color=GREY, ls=DASH, lw=LWD)
+        line(ax, [pt, (pt[0], zr + 1.15)], color=GREY, ls=DASH, lw=LWD)
     line(ax, [K, (0.0, zr - 0.12)], color=GREY, ls=DOT)
     ax.add_patch(Circle((0.0, zr - h), 0.065, fc='white', ec=GREY, lw=LWT, zorder=6))
     text(ax, (-0.32, zr - h - 0.42), '$C$', fs=FSS, color=GREY)
@@ -221,8 +221,8 @@ def panel_b(ax):
         text(ax, lab, r'$\varphi$')
     text(ax, 0.62 * D + 0.38 * B1 + (0.36, 0.0), '$l$')
     # external force on the beam
-    arrow(ax, (B1[0] + 0.4, zt - h), (B1[0] + 1.55, zt - h), lw=1.3, ms=12)
-    text(ax, (B1[0] + 0.98, zt - h - 0.4), r'$F_\mathrm{d}$')
+    arrow(ax, (C1[0] + 0.1, zt - h), (B1[0] + 1.55, zt - h), lw=1.3, ms=12, z=9)
+    text(ax, (B1[0] + 1.0, zt - h - 0.4), r'$F_\mathrm{d}$')
     # x_CoM below the beam
     zd = zr - 0.95
     line(ax, [(0.0, zr - h - 0.2), (0.0, zd - 0.12)], color=GREY)

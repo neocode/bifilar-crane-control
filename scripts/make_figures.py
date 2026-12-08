@@ -270,7 +270,7 @@ def fig8():
         axr[2].plot(x, [sw[k][nm]['dx_peak_mm'] for k in durs], color=c, ls=ls, lw=lw, marker='o', ms=2.5)
     axr[1].set_title('(e) Peak swing, 1 kN pulse')
     axr[1].set_ylabel(r'$|\varphi|_{\max}$ (deg)')
-    axr[2].set_title('(f) Peak trolley excursion, 1 kN pulse')
+    axr[2].set_title('(f) Peak excursion, 1 kN pulse')
     axr[2].set_ylabel(r'$|x_\mathrm{T}|_{\max}$ (mm)')
     axr[2].set_yscale('log')
     for a in axr[1:]:
